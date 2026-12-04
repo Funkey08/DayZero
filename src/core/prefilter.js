@@ -6,8 +6,10 @@
 
 import { LEXICON } from './lexicon.js';
 
-const NEGATION_WINDOW = 40; // characters before a match that are checked for negation
-const NEGATION = /\b(no|not|never|without|nobody|no one|none|neither|nor|wasn't|weren't|isn't|aren't|didn't|did not|was not|were not|luckily no|thankfully no)\b/i;
+const NEGATION_WINDOW = 60; // characters before a match that are checked for negation
+const NEGATION_WORDS = 6; // only the last few words of the same clause count
+const NEGATION = /\b(no|not|never|without|nobody|no one|none|neither|nor|wasn't|weren't|isn't|aren't|didn't|did not|was not|were not)\b/i;
+const CLAUSE_BREAK = /[.!?\n;,]|\b(?:and|but|so|then|because|while|although|though|however|until)\b/i;
 const SNIPPET_RADIUS = 60;
 
 const COMPILED = LEXICON.map((entry) => ({
@@ -25,9 +27,11 @@ function snippetAround(text, start, end) {
 
 function isNegated(text, start) {
   const window = text.slice(Math.max(0, start - NEGATION_WINDOW), start);
-  // Only look within the current sentence.
-  const sentence = window.split(/[.!?\n]/).pop() ?? '';
-  return NEGATION.test(sentence);
+  // Only the current clause counts: "the alarm did not sound and she was hurt"
+  // is not a negated injury.
+  const clause = window.split(CLAUSE_BREAK).pop() ?? '';
+  const lastWords = clause.trim().split(/\s+/).slice(-NEGATION_WORDS).join(' ');
+  return NEGATION.test(lastWords);
 }
 
 /**

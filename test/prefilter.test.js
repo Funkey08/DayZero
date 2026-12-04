@@ -45,6 +45,17 @@ test('negated harm is still reported but marked as negated', () => {
   assert.ok(result.hits.some((h) => h.category === 'malfunction' && h.negated === false));
 });
 
+test('an earlier negation in another clause does not negate a later harm word', () => {
+  const result = prefilter([seg('The alarm did not sound and she was hurt.')]);
+  const hurt = result.hits.find((h) => h.term === 'hurt');
+  assert.equal(hurt.negated, false);
+});
+
+test('negation a few words before the term is detected', () => {
+  const result = prefilter([seg('There were no reports of patient injury.')]);
+  assert.equal(result.hits.find((h) => h.term === 'injury').negated, true);
+});
+
 test('an app crash on a settings screen is not a signal', () => {
   assert.equal(prefilter([seg('The app crashed when I opened the settings screen.')]).matched, false);
 });
