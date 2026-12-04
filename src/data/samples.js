@@ -18,7 +18,7 @@ export const SAMPLE_TICKETS = [
     awareDaysAgo: 24,
     summary: 'Sensor number way off (phoned in earlier)',
     description:
-      'Logging a call from Kevin Osei. He called on the support line some weeks ago and this ticket was only opened today. His Lumen sensor read 182, so he gave a correction dose. Twenty minutes later he was shaky and his fingerstick was 48; he had to drink juice and lie down. Sensor lot L4471B.',
+      'Logging a call from Kevin Osei. He called on the support line some weeks ago and this ticket was only opened today. His Lumen sensor read 182 but a fingerstick twenty minutes later showed 48. He had already given a correction dose based on the sensor number, got shaky and confused, and his wife had to give him glucose gel. Sensor lot L4471B.',
   },
   {
     id: 'sample-03',
