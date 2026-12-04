@@ -23,7 +23,7 @@ export function toTicket(bundle) {
   }
   for (const c of bundle.comments ?? []) {
     const text = adfToText(c.body);
-    if (!text || text.startsWith(APP_MARKER) || c.author?.accountType === 'app') continue;
+    if (!text || text.startsWith(APP_MARKER)) continue;
     const visibility = c.jsdPublic === false ? 'internal note' : c.jsdPublic === true ? 'reply to customer' : 'comment';
     segments.push({
       id: `comment:${c.id}`,

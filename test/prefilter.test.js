@@ -32,6 +32,12 @@ test('an alarm that did not sound is a malfunction signal', () => {
   assert.ok(categories.has('malfunction'));
 });
 
+test('past-tense alarm failures and blocked lines are malfunction signals', () => {
+  for (const text of ['The alarm never sounded.', 'No alert appeared on the receiver.', 'The line was blocked for hours.', 'The tubing got clogged overnight.']) {
+    assert.ok(prefilter([seg(text)]).hits.some((h) => h.category === 'malfunction'), text);
+  }
+});
+
 test('a reaction after taking a medicine is a drug signal', () => {
   const result = prefilter([seg('I broke out in hives two days after taking the new tablets.')]);
   assert.ok(result.hits.some((h) => h.category === 'drug'));
