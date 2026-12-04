@@ -11,7 +11,8 @@
     "check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-build.js",
     "postinstall": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ignore-node-modules.js",
     "lint": "forge lint",
-    "verify": "npm test && npm run check && npm run eval"
+    "lint:offline": "node scripts/forge-offline-lint.cjs",
+    "verify": "npm test && npm run check && npm run lint:offline && npm run eval"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",

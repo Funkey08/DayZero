@@ -1,0 +1,246 @@
+modules:
+  # ------------------------------------------------------------ screening
+  trigger:
+    - key: dz-issue-events
+      function: events
+      events:
+        - avi:jira:created:issue
+        - avi:jira:commented:issue
+      filter:
+        ignoreSelf: true
+  consumer:
+    - key: dz-screen-consumer
+      queue: dz-screen
+      function: consumer
+  scheduledTrigger:
+    - key: dz-clock-sweep
+      function: sweep
+      interval: hour
+  llm:
+    - key: dz-llm
+      model:
+        - claude
+
+  # ------------------------------------------------------------------- UI
+  jira:issueContext:
+    - key: dz-issue-context
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Day Zero
+      label: Day Zero
+      description: Screens this ticket for possible FDA-reportable events and tracks the reporting clock.
+      dynamicProperties:
+        function: status
+  jiraServiceManagement:queuePage:
+    - key: dz-queue-page
+      resource: queue
+      resolver:
+        function: resolver
+      render: native
+      title: Day Zero clocks
+      icon: resource:icons;dayzero.svg
+  jira:globalPage:
+    - key: dz-global-page
+      resource: home
+      resolver:
+        function: resolver
+      render: native
+      title: Day Zero
+      icon: resource:icons;dayzero.svg
+
+  # JQL: issue.property[dayzero].state = "awaiting-decision", or the aliases below
+  jira:entityProperty:
+    - key: dz-issue-property
+      entityType: issue
+      propertyKey: dayzero
+      values:
+        - path: state
+          type: string
+          searchAlias: dayzeroState
+        - path: pathway
+          type: string
+          searchAlias: dayzeroPathway
+        - path: due
+          type: date
+          searchAlias: dayzeroDue
+        - path: daysLeft
+          type: number
+          searchAlias: dayzeroDaysLeft
+        - path: clock
+          type: string
+          searchAlias: dayzeroClock
+
+  # ------------------------------------------------------- Rovo and MCP
+  rovo:agent:
+    - key: dz-complaint-investigator
+      name: Complaint Investigator
+      description: Helps quality and regulatory teams review possible FDA-reportable events that Day Zero found in support tickets. It explains the evidence, lists missing facts, drafts follow-ups and narratives, and never decides reportability.
+      icon: resource:icons;dayzero.svg
+      prompt: resource:agent;prompt.txt
+      conversationStarters:
+        - Which possible reportable events are due in the next 7 days?
+        - What is still missing before we can decide on this ticket?
+        - Draft follow-up questions for the customer on this ticket
+        - Draft an event narrative for this ticket for my review
+      actions:
+        - dz-get-case
+        - dz-list-open-clocks
+        - dz-find-similar
+        - dz-screen-text
+        - dz-draft-follow-up
+        - dz-draft-narrative
+  rovo:mcp:
+    - key: dz-mcp
+      name: Day Zero
+      tools:
+        - dz-get-case
+        - dz-list-open-clocks
+        - dz-find-similar
+        - dz-screen-text
+        - dz-draft-follow-up
+        - dz-draft-narrative
+  action:
+    - key: dz-get-case
+      name: Get Day Zero case
+      function: act-get-case
+      actionVerb: GET
+      description: >
+        Returns Day Zero's record for one Jira issue: whether it may describe an
+        FDA-reportable event, the evidence and its regulation, the reporting
+        clock (day of awareness, due date, days left), missing facts, and any
+        decision a person has recorded.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example SUP-12. Leave empty to use the issue the user is viewing.
+    - key: dz-list-open-clocks
+      name: List open reporting clocks
+      function: act-list-clocks
+      actionVerb: GET
+      description: >
+        Lists possible reportable events that still need a decision or a report,
+        soonest deadline first, limited to issues the user can see.
+      inputs:
+        withinDays:
+          title: Within days
+          type: integer
+          required: false
+          description: Only include clocks due within this many days. Defaults to 30.
+    - key: dz-find-similar
+      name: Find similar complaints
+      function: act-find-similar
+      actionVerb: GET
+      description: >
+        Finds other Day Zero cases about the same product or the same kind of
+        event as the given issue, with their decisions, to support trend review.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key. Leave empty to use the issue the user is viewing.
+    - key: dz-screen-text
+      name: Screen text for reportable events
+      function: act-screen-text
+      actionVerb: GET
+      description: >
+        Screens any text, such as a chatbot or call transcript, for a possible
+        device injury, device malfunction or adverse drug experience, using the
+        same two-stage screen as Day Zero. Nothing is saved.
+      inputs:
+        text:
+          title: Text
+          type: string
+          required: true
+          description: The conversation or message to screen.
+    - key: dz-draft-follow-up
+      name: Draft customer follow-up
+      function: act-draft-followup
+      actionVerb: GET
+      description: >
+        Drafts a short message to the customer asking only for the facts still
+        missing for the investigation. It is a draft and is never sent.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key. Leave empty to use the issue the user is viewing.
+    - key: dz-draft-narrative
+      name: Draft event narrative
+      function: act-draft-narrative
+      actionVerb: GET
+      description: >
+        Drafts the event description for an adverse event report from the
+        ticket, marking unknown facts as [unknown], for a qualified person to
+        review and complete.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key. Leave empty to use the issue the user is viewing.
+
+  # ------------------------------------------------------------ functions
+  function:
+    - key: events
+      handler: index.onIssueEvent
+    - key: consumer
+      handler: index.onQueueEvent
+      timeoutSeconds: 300
+    - key: sweep
+      handler: index.onClockSweep
+      timeoutSeconds: 300
+    - key: resolver
+      handler: index.resolver
+    - key: status
+      handler: index.issueContextStatus
+    - key: act-get-case
+      handler: index.actionGetCase
+    - key: act-list-clocks
+      handler: index.actionListOpenClocks
+    - key: act-find-similar
+      handler: index.actionFindSimilar
+    - key: act-screen-text
+      handler: index.actionScreenText
+    - key: act-draft-followup
+      handler: index.actionDraftFollowUp
+    - key: act-draft-narrative
+      handler: index.actionDraftNarrative
+
+resources:
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: queue
+    path: src/frontend/queue.jsx
+  - key: home
+    path: src/frontend/home.jsx
+  - key: icons
+    path: static/icons
+  - key: agent
+    path: static/agent
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 512
+    architecture: arm64
+  # Forge docs require app.rovo metadata for rovo:mcp apps from January 5, 2027,
+  # but the manifest schema in Forge CLI 16.0.0 still rejects it. Uncomment once
+  # `forge lint` accepts it:
+  # rovo:
+  #   tag: dayzero
+  #   description: Screens support tickets for possible FDA-reportable events and tracks reporting clocks.
+  #   keywords: [FDA, MDR, complaints, adverse events]

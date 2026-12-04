@@ -6,6 +6,7 @@ import { caseClock } from '../core/case.js';
 import { statusBadge, daysPhrase } from '../core/present.js';
 import { PATHWAYS, localDate } from '../core/clock.js';
 import { CHECKS } from '../core/prompts.js';
+import { visibleCases } from './cases.js';
 
 const OPEN = new Set(['awaiting-decision', 'reportable']);
 
@@ -36,7 +37,9 @@ function checkLines(c) {
 async function findCaseByKey(issueKey, deps) {
   const key = String(issueKey ?? '').trim().toUpperCase();
   const cases = await deps.repo.listCases();
-  return cases.find((c) => c.issueKey === key) ?? null;
+  const found = cases.find((c) => c.issueKey === key) ?? null;
+  if (!found) return null;
+  return (await visibleCases([found], deps)).length ? found : null;
 }
 
 export async function caseSummary({ issueKey, deps }) {
@@ -67,8 +70,8 @@ export async function caseSummary({ issueKey, deps }) {
 export async function listOpenClocks({ withinDays = 30, deps }) {
   const { settings, now } = await context(deps);
   const limit = Number.isFinite(Number(withinDays)) ? Number(withinDays) : 30;
-  return (await deps.repo.listCases())
-    .filter((c) => OPEN.has(c.state))
+  const open = (await deps.repo.listCases()).filter((c) => OPEN.has(c.state));
+  return (await visibleCases(open, deps))
     .map((c) => ({ c, clock: caseClock(c, { now, timeZone: settings.timeZone, soonDays: settings.soonDays }) }))
     .filter(({ clock }) => !clock || clock.daysLeft <= limit)
     .sort((a, b) => (a.clock?.daysLeft ?? 9999) - (b.clock?.daysLeft ?? 9999))
@@ -88,8 +91,10 @@ export async function findSimilar({ issueKey, deps, limit = 5 }) {
   if (!target) return [];
   const product = (target.product ?? '').toLowerCase();
   const checks = new Set((target.screening?.checks ?? []).filter((k) => k.flagged).map((k) => k.id));
-  return (await deps.repo.listCases())
-    .filter((c) => c.issueId !== target.issueId && c.state !== 'screened-clear' && c.state !== 'unscreened')
+  const candidates = (await deps.repo.listCases()).filter(
+    (c) => c.issueId !== target.issueId && c.state !== 'screened-clear' && c.state !== 'unscreened',
+  );
+  return (await visibleCases(candidates, deps))
     .map((c) => {
       const sameProduct = product && (c.product ?? '').toLowerCase() === product;
       const shared = (c.screening?.checks ?? []).filter((k) => k.flagged && checks.has(k.id)).length;

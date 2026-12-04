@@ -21,6 +21,16 @@ function validTimeZone(tz) {
   }
 }
 
+/**
+ * Whether an issue event from this project should be screened.
+ * An explicit project list wins; otherwise every service project is screened.
+ */
+export function shouldScreen({ projectKey, projectType, settings }) {
+  const keys = settings?.projectKeys ?? [];
+  if (keys.length > 0) return keys.includes(String(projectKey ?? '').toUpperCase());
+  return projectType === 'service_desk';
+}
+
 export function mergeSettings(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   const packs = { ...DEFAULT_SETTINGS.packs, ...(s.packs ?? {}) };
