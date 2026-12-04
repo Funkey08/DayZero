@@ -38,6 +38,17 @@ test('past-tense alarm failures and blocked lines are malfunction signals', () =
   }
 });
 
+test('decimal dose mismatches, changed rates and self-harm thoughts are signals', () => {
+  const cases = [
+    ['The app showed 2.0 units but the pump says 20 were delivered.', 'malfunction'],
+    ['My basal rate changed to 1.5 units an hour instead of 0.15.', 'malfunction'],
+    ['I have been having thoughts of hurting myself.', 'drug'],
+  ];
+  for (const [text, category] of cases) {
+    assert.ok(prefilter([seg(text)]).hits.some((h) => h.category === category), text);
+  }
+});
+
 test('a reaction after taking a medicine is a drug signal', () => {
   const result = prefilter([seg('I broke out in hives two days after taking the new tablets.')]);
   assert.ok(result.hits.some((h) => h.category === 'drug'));
