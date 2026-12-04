@@ -114,7 +114,15 @@ define('getSetup', async () => {
     deps.repo.getSampleRun(),
     deps.jira.userIsAdmin(),
   ]);
-  return { settings, projects, sampleRun, isAdmin, sampleCount: SAMPLE_TICKETS.length, evalCount: EVAL_SET.length };
+  return {
+    settings,
+    projects,
+    sampleRun,
+    isAdmin,
+    sampleCount: SAMPLE_TICKETS.length,
+    evalCount: EVAL_SET.length,
+    evalFromFda: EVAL_SET.filter((x) => x.source.startsWith('openFDA')).length,
+  };
 });
 
 define('saveSettings', async ({ payload }) => {

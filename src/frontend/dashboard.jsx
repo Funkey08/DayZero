@@ -203,7 +203,7 @@ function Accuracy() {
     <Stack space="space.150">
       <Heading size="small">Accuracy check</Heading>
       <Text>
-        {`Screens ${setup.data?.evalCount ?? 'the'} labelled tickets with the same code and the same Atlassian-hosted model the app uses, and reports how many reportable tickets were caught (recall) and how many flags were right (precision). Labels follow the 21 CFR 803 and 314.80 definitions; reportable tickets are rewritten from public FDA adverse event reports. The test split was never used to tune the keyword list.`}
+        {`Screens ${setup.data?.evalCount ?? 'the'} labelled tickets with the same code and the same Atlassian-hosted model the app uses, and reports how many reportable tickets were caught (recall) and how many flags were right (precision). Labels follow the 21 CFR 803 and 314.80 definitions; ${setup.data?.evalFromFda ?? 'some'} of the reportable tickets are rewritten from public FDA adverse event reports and the rest were written for the set. The test split was never used to tune the keyword list.`}
       </Text>
       {setup.data?.isAdmin ? (
         <LoadingButton appearance="primary" isLoading={busy} onClick={start}>
