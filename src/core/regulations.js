@@ -31,6 +31,20 @@ export const REGULATIONS = {
     quote:
       'Malfunction means the failure of a device to meet its performance specifications or otherwise perform as intended.',
   },
+  causedOrContributed: {
+    section: '803.3',
+    cite: '21 CFR 803.3',
+    title: 'Caused or contributed',
+    quote:
+      'Caused or contributed means that a death or serious injury was or may have been attributed to a medical device, or that a medical device was or may have been a factor in a death or serious injury, including events occurring as a result of: (1) Failure, (2) Malfunction, (3) Improper or inadequate design, (4) Manufacture, (5) Labeling, or (6) User error.',
+  },
+  adverseDrugExperience: {
+    section: '314.80',
+    cite: '21 CFR 314.80(a)',
+    title: 'Adverse drug experience',
+    quote:
+      'Any adverse event associated with the use of a drug in humans, whether or not considered drug related, including the following: An adverse event occurring in the course of the use of a drug product in professional practice; an adverse event occurring from drug overdose whether accidental or intentional; an adverse event occurring from drug abuse; an adverse event occurring from drug withdrawal; and any failure of expected pharmacological action.',
+  },
   workDay: {
     section: '803.3',
     cite: '21 CFR 803.3',
