@@ -41,6 +41,33 @@ export function legacyLozenge(tone) {
   return LEGACY[tone] ?? 'default';
 }
 
+/**
+ * Splits text into plain and highlighted runs for the panel. Overlapping or
+ * touching hit ranges are merged; the first hit's category labels the run.
+ * @param {string} text
+ * @param {{ start: number, end: number, category: string }[]} hits
+ */
+export function highlightParts(text, hits) {
+  const ranges = [...(hits ?? [])]
+    .filter((h) => h.end > h.start && h.start >= 0 && h.end <= text.length)
+    .sort((a, b) => a.start - b.start);
+  const merged = [];
+  for (const h of ranges) {
+    const last = merged.at(-1);
+    if (last && h.start <= last.end) last.end = Math.max(last.end, h.end);
+    else merged.push({ start: h.start, end: h.end, category: h.category });
+  }
+  const parts = [];
+  let pos = 0;
+  for (const r of merged) {
+    if (r.start > pos) parts.push({ text: text.slice(pos, r.start), category: null });
+    parts.push({ text: text.slice(r.start, r.end), category: r.category });
+    pos = r.end;
+  }
+  if (pos < text.length || parts.length === 0) parts.push({ text: text.slice(pos), category: null });
+  return parts;
+}
+
 /** Summary stored on the Jira issue as the "dayzero" entity property. */
 export function issueProperty(c, clock, nowIso = new Date().toISOString()) {
   return {
